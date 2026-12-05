@@ -1,55 +1,181 @@
-# inbound-watch
-Triage workspace for purchase orders likely to arrive late. React + TypeScript, with search, filtering, sorting, optimistic actions and an accessible detail view.
-
 # Inbound Watch
 
-A triage workspace for **purchase orders that are likely to arrive late**.
+**A procurement dashboard for identifying purchase orders at risk of delay.**
 
-**Live demo:** _add Vercel/Netlify link_ · **Run locally:** `npm install && npm run dev` · **Tests:** `npm test` · **Build:** `npm run build`
+Inbound Watch helps procurement and order-operations teams quickly identify late inbound orders, understand their risk, and prioritize follow-up with suppliers.
 
-## Problem
-On a B2B marketplace, buyers place orders with many suppliers across many shipping lanes. When an order slips, the buyer usually finds out too late because delay information is scattered across carrier updates and supplier emails. Inbound Watch puts every open purchase order in one ranked list so the most at-risk ones are on top.
+[**Live Demo**](ADD_YOUR_DEPLOYED_VERCEL_URL_HERE) · [**Source Code**](https://github.com/AbDul278244/inbound-watch)
 
-## Intended user
-A **procurement / order-operations coordinator** who starts the day asking: "Which orders will miss their promised date, how much money is tied up in them, and who do I chase first?"
+> Replace the live demo placeholder with your actual Vercel deployment URL before publishing.
 
-## What it does
-- **Dashboard:** risk counts (high / medium / low), value at risk, and a distribution bar. The counts double as filters.
-- **Explore:** free-text search (PO, supplier, item, lane), risk filter, sort by risk, supplier, promised date or value.
-- **Detail view:** modal drawer with lane, carrier, ETA vs promised date, and an activity log.
-- **Actions that change state:** *Escalate to supplier* and *Mark delivered*. Optimistic update, rolled back with a message if the save fails.
-- **Loading / empty / error states.** Demo the errors with `?fail=load` or `?fail=save` in the URL.
-- **Responsive and accessible:** see below.
+## Overview
+
+In a B2B marketplace, buyers manage purchase orders across multiple suppliers, carriers, and shipping lanes. When an order is delayed, important information can be scattered across updates and operational workflows.
+
+Inbound Watch brings purchase orders into a single triage workspace, helping users answer:
+
+- Which purchase orders are most likely to arrive late?
+- How many orders are at high, medium, or low risk?
+- What value is tied up in delayed or at-risk orders?
+- Which supplier or order needs attention first?
+
+## Features
+
+### Risk Overview
+- High, medium, and low risk summaries
+- Value-at-risk metric
+- Risk distribution visualization
+- Clickable risk summaries to filter orders
+
+### Purchase Order Management
+- Search by purchase order, supplier, item, or shipping lane
+- Filter orders by risk level
+- Sort by risk, supplier, promised date, or order value
+- View detailed order information in a modal
+
+### Order Actions
+- Escalate an order to the supplier
+- Mark an order as delivered
+- Optimistic UI updates
+- Rollback and error feedback when an action fails
+
+### User Experience
+- Loading, empty, and error states
+- Responsive layout
+- Accessible table and dialog interactions
+- Keyboard navigation and visible focus states
+- Reduced-motion support
+
+## Tech Stack
+
+| Category | Technologies |
+|---|---|
+| UI | React, TypeScript |
+| Build Tool | Vite |
+| Styling | CSS |
+| Testing | Vitest, React Testing Library |
+| Testing Environment | jsdom |
 
 ## Architecture
-```
+
+The application separates API simulation, state management, business logic, and presentation.
+
+```text
 src/
-  api.ts               simulated backend (latency, in-memory db, failure flags)
-  data/orders.ts       seed data (dates are relative to today so the demo never goes stale)
-  hooks/useOrders.ts   server-state: useReducer + optimistic update/rollback
-  lib/risk.ts          pure business rule: delay -> risk level
-  lib/query.ts         pure search / filter / sort
-  components/          Summary, OrderTable, OrderDetail, States (presentational)
-  App.tsx              owns UI state (query, selected id, toast) and wires it together
+├── api.ts
+├── data/
+│   └── orders.ts
+├── hooks/
+│   └── useOrders.ts
+├── lib/
+│   ├── risk.ts
+│   └── query.ts
+├── components/
+├── App.tsx
+└── ...
 ```
-**Data flow:** `api` → `useOrders` (reducer) → `App` → derived `rows = applyQuery(orders, query)` → presentational components. User events flow back up as callbacks.
 
-## Key decisions
-- **State:** `useReducer` for server data, `useState` for UI state. Risk and sorted rows are *derived* (never stored), so they cannot drift out of sync.
-- **Business logic outside components:** `riskOf` and `applyQuery` are pure functions, unit-tested without rendering.
-- **Selected order stored as an id**, not an object, so the open detail view always reflects the latest state.
-- **Native `<dialog>`** for the detail view: focus trap, Esc to close and inert background without a library. Focus returns to the trigger on close.
-- **Accessible table:** real `<table>`, `aria-sort` on sortable headers, keyboard-reachable scroll region, `aria-pressed` filter buttons, live regions for result count and toasts, visible focus, `prefers-reduced-motion`.
-- **Libraries:** React + TypeScript + Vite + Vitest + Testing Library. No UI kit, state library or CSS framework: the app is small and I wanted every decision to be explainable. Plain CSS with custom properties.
+### Data Flow
 
-## Tradeoffs and assumptions
-- Risk is a simple rule (days of slip, +1 for customs holds). A real system would use carrier signals and order value.
-- No URL-synced filters, pagination or virtualization; ~20 rows does not need them.
-- The "backend" is in-memory and resets on refresh.
-- Tests cover the risk rule and three user flows; no e2e or visual tests.
+```text
+Simulated API
+     ↓
+useOrders hook
+     ↓
+Application state
+     ↓
+Search / Filter / Sort
+     ↓
+Dashboard and Order Table
+     ↓
+User actions
+     ↓
+Optimistic update or rollback
+```
 
-## With more time
-URL-synced filters (shareable views), TanStack Query + MSW for realistic data fetching, table virtualization, a supplier grouping view, bulk escalate, axe-core checks in CI, and Playwright e2e.
+## Engineering Decisions
 
-## If the app grew
-Split by feature (`features/orders`, `features/suppliers`), move server state to TanStack Query, add a router for detail pages, and keep the pure domain logic in a shared package.
+### Separate business logic from UI
+Risk calculation and search/filter/sort logic are kept in pure functions. This makes the logic easier to test and maintain independently of React components.
+
+### Use derived state
+Risk summaries and filtered rows are calculated from the current order data instead of storing duplicate state. This reduces the chance of inconsistent UI values.
+
+### Store the selected order ID
+The detail view stores the selected order's ID rather than a separate order object, so it can display the latest state after updates.
+
+### Handle optimistic updates
+Order actions update the interface immediately. If the simulated API request fails, the previous state is restored and the user receives feedback.
+
+### Build with accessibility in mind
+The interface uses semantic table markup, keyboard-accessible controls, dialog behavior, visible focus states, and live announcements for important updates.
+
+## Run Locally
+
+### Prerequisites
+- Node.js
+- npm
+
+### Installation
+
+```bash
+git clone https://github.com/AbDul278244/inbound-watch.git
+cd inbound-watch
+npm install
+```
+
+### Start the development server
+
+```bash
+npm run dev
+```
+
+### Run tests
+
+```bash
+npm test
+```
+
+### Create a production build
+
+```bash
+npm run build
+```
+
+### Preview the production build
+
+```bash
+npm run preview
+```
+
+## Demo Scenarios
+
+The application includes simulated API failure scenarios for testing error handling:
+
+| Scenario | URL parameter |
+|---|---|
+| Simulate loading failure | `?fail=load` |
+| Simulate save failure | `?fail=save` |
+
+Add the parameter to the deployed URL or local development URL to explore the corresponding error state.
+
+## Current Limitations
+
+- Data is simulated and stored in memory.
+- Changes reset when the page is refreshed.
+- Risk scoring uses a simplified rule based on delay and customs holds.
+- The application is designed for a small dataset and does not currently include pagination or virtualization.
+- Automated tests cover selected business logic and UI flows; end-to-end testing is not currently included.
+
+## Future Improvements
+
+- Connect to a real backend and persistent database
+- Add URL-synchronized filters for shareable views
+- Introduce more advanced risk signals and supplier insights
+- Add bulk order actions
+- Add end-to-end tests with Playwright
+- Expand accessibility testing
+
+---
+
+Built as a portfolio project to demonstrate React and TypeScript application architecture, state management, reusable UI, testing, accessibility, and practical business problem-solving.
